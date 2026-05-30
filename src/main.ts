@@ -195,6 +195,11 @@ async function run(): Promise<void> {
         controller,
       ));
       saveState("STICKYDISK_EXPOSE_ID", exposeId);
+      // Expose the mount details as action outputs so the stickydisk/mount
+      // action can hand them off to a later stickydisk/commit step.
+      core.setOutput("expose-id", exposeId);
+      core.setOutput("key", stickyDiskKey);
+      core.setOutput("path", stickyDiskPath);
       core.debug(`Sticky disk mounted to ${device}, expose ID: ${exposeId}`);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {

@@ -1,0 +1,19 @@
+name: "Blacksmith Sticky Disk — Commit"
+author: Aditya Maru
+description: "Unmount and commit a Blacksmith sticky disk previously mounted with the stickydisk/mount action. Run it as a regular step; the cache is not committed if a previous step in the job failed or was cancelled."
+branding:
+  icon: folder-plus
+  color: black
+inputs:
+  expose-id:
+    description: "The expose ID from the mount step (e.g. ${{ steps.mount.outputs.expose-id }})"
+    required: true
+  key:
+    description: "The sticky disk key (must match the mount step)"
+    required: true
+  path:
+    description: "The mount path (must match the mount step)"
+    required: true
+runs:
+  using: "node24"
+  main: "../dist/commit/index.js"

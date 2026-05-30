@@ -28,6 +28,48 @@ The sticky disk is formatted as an ext4 filesystem.
 
 Blacksmith stores sticky disk artifacts in a secure, highly performant Ceph cluster, running on local NVMe drives. Our runners proxy their requests through our Storage Agents to interact with the Ceph cluster. Each sticky disk is uniquely identified by a key. When a GitHub Action job requests a sticky disk, the last committed snapshot will be cloned and mounted into the runner at the specified path. Once the job completes, the sticky disk will be unmounted and committed for future invocations. At the moment, customers can use up to 10 sticky disks in a single GitHub Action job.
 
+# Controlling When the Cache Is Committed
+
+By default, the `useblacksmith/stickydisk` action mounts the disk in its main phase and **automatically commits** it when the job finishes. As a safety measure, the cache is **never committed if a previous step in the job failed or was cancelled**, so a broken build can't poison the cache.
+
+If you need finer control over **whether** and **when** the cache is persisted — for example, only committing on your default branch, or only after a step that successfully warms the cache — split the mount and commit into two separate steps using the `mount` and `commit` sub-actions:
+
+- **`useblacksmith/stickydisk/mount`** — mounts the disk and exposes it to the rest of the job. It does **not** commit on teardown.
+- **`useblacksmith/stickydisk/commit`** — unmounts and commits the disk. Run it as a regular step, gated by any workflow condition you like. Just like the default action, it skips the commit if a previous step failed or was cancelled.
+
+```yaml
+jobs:
+  build:
+    runs-on: blacksmith-4vcpu-ubuntu-2204
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mount NPM cache
+        id: npm-cache
+        uses: useblacksmith/stickydisk/mount@v1
+        with:
+          key: ${{ github.repository }}-npm-cache
+          path: ~/.npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Only persist the cache on the default branch.
+      - name: Commit NPM cache
+        if: github.ref == 'refs/heads/main'
+        uses: useblacksmith/stickydisk/commit@v1
+        with:
+          expose-id: ${{ steps.npm-cache.outputs.expose-id }}
+          key: ${{ steps.npm-cache.outputs.key }}
+          path: ${{ steps.npm-cache.outputs.path }}
+```
+
+Notes:
+
+- The `commit` step must receive the `expose-id`, `key`, and `path` outputs from the corresponding `mount` step.
+- If you mount with `mount` but never run `commit`, the changes are simply discarded — nothing is persisted.
+- To attempt a commit even when later steps fail, add `if: always()` to the commit step. The action will still skip the commit if it detects a failed or cancelled step in the job.
+
 # Use Cases
 
 ## NPM Package Caching

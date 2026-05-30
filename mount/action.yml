@@ -1,0 +1,23 @@
+name: "Blacksmith Sticky Disk — Mount"
+author: Aditya Maru
+description: "Mount a Blacksmith sticky disk without auto-committing on teardown. Use the stickydisk/commit action to persist changes explicitly."
+branding:
+  icon: folder-plus
+  color: black
+inputs:
+  key:
+    description: "A unique key to identify the sticky disk"
+    required: true
+  path:
+    description: "The path at which to mount the sticky disk"
+    required: true
+outputs:
+  expose-id:
+    description: "The expose ID for the mounted disk (pass to the stickydisk/commit action)"
+  key:
+    description: "The sticky disk key (pass-through for convenience)"
+  path:
+    description: "The normalized mount path (pass-through for convenience)"
+runs:
+  using: "node24"
+  main: "../dist/index.js"

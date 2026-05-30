@@ -11,6 +11,13 @@ inputs:
   path:
     description: "The path at which to mount the sticky disk"
     required: true
+outputs:
+  expose-id:
+    description: "The expose ID for the mounted disk (pass to stickydisk/commit)"
+  key:
+    description: "The sticky disk key (pass-through)"
+  path:
+    description: "The mount path (pass-through)"
 runs:
   using: "node24"
   main: "dist/index.js"
